@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyword Finder Pro — Clustering</title>
+<style>
+:root{--bg:#eef4f0;--card:#fff;--ink:#17251e;--muted:#63736a;--line:#d6e1da;--accent:#176b4b;--soft:#e5f3eb;--warn:#fff5df;--bad:#fff0ef;--good:#e8f7ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#102b22;color:#fff;padding:26px 18px}header .wrap,main{max-width:1100px;margin:auto}header p{margin:5px 0 0;color:#d2e4da}
+main{padding:18px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 16px;box-shadow:0 3px 12px #173b2510}
+h1{font-size:27px;margin:0}h2{font-size:21px;margin:0 0 6px}.hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+.field{display:block;width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;margin:7px 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+button{border:1px solid var(--line);border-radius:11px;padding:12px 15px;background:#fff;color:var(--ink);font:600 15px system-ui;cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.soft{background:var(--soft);color:#15583c}button:disabled{opacity:.55;cursor:wait}
+.status{padding:12px;border-radius:12px;background:#f4f7f5;margin-top:12px;overflow-wrap:anywhere}.status.good{background:var(--good)}.status.warn{background:var(--warn)}.status.bad{background:var(--bad)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{background:#f4f8f5;border:1px solid var(--line);padding:9px 13px;border-radius:10px;font-size:14px}.stat b{font-size:19px;margin-right:5px}
+#results{list-style:none;padding:0;margin:12px 0 0;max-height:420px;overflow:auto}#results li{border-bottom:1px solid var(--line)}
+#results label{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;overflow-wrap:anywhere}#results input{margin-top:5px;accent-color:var(--accent)}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}table{border-collapse:collapse;width:100%;min-width:980px;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}th{background:#f4f8f5;white-space:nowrap}
+td input,td select{width:100%;min-width:74px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+td input.kw{min-width:190px}td input.page{min-width:150px}td input.num{min-width:64px}
+.del{padding:7px 10px;color:#9b2c2c}.empty{color:var(--muted);padding:14px 4px}
+.cluster{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;background:#fbfdfc}.cluster b{font-size:16px}
+.pill{display:inline-block;background:var(--soft);color:#15583c;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:6px}
+.audit{border-radius:12px;padding:12px;margin-top:12px;background:#f4f7f5}.audit.good{background:var(--good)}.audit.warn{background:var(--warn)}.audit.bad{background:var(--bad)}
+.audit ul{margin:6px 0 0;padding-left:20px}.foot{font-size:13px;color:var(--muted)}
+@media(max-width:560px){.grid{grid-template-columns:1fr}header{padding:22px 16px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Keyword Finder Pro — Clustering</h1>
+<p>Step by step: Autocomplete keywords → Keyword Bank → Page clusters → Excel export.</p></div></header>
+<main>
+
+<section class="card">
+<h2>Step 1 — Seed keyword search</h2>
+<p class="hint">Seed likhein, Google Autocomplete se keywords aayenge. Phir pasand walay select kar ke Step 2 mein bhejein.</p>
+<label for="seed">Seed keyword</label><input class="field" id="seed" value="indoor plants" placeholder="e.g. indoor plants">
+<div class="grid">
+<div><label for="country">Country</label><select class="field" id="country">
+<option value="pk">Pakistan</option><option value="us">United States</option><option value="gb">United Kingdom</option><option value="in">India</option><option value="ae">UAE</option><option value="ca">Canada</option><option value="au">Australia</option><option value="pl">Poland</option><option value="br">Brazil</option><option value="de">Germany</option><option value="fr">France</option><option value="global">Global</option></select></div>
+<div><label for="language">Language</label><select class="field" id="language">
+<option value="en">English</option><option value="ur">اردو</option><option value="pl">Polski</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select></div>
+</div>
+<div class="actions">
+<button class="primary" id="search">Search suggestions</button>
+<button class="soft" id="az">A–Z expansion</button>
+<button id="questions">Question keywords</button>
+<button id="clear">Clear results</button>
+</div>
+<div id="status" class="status" role="status">Seed keyword likh kar search karein.</div>
+<div class="stats"><div class="stat"><b id="count">0</b> Keywords found</div><div class="stat"><b id="selected">0</b> Selected</div></div>
+<div class="actions"><button id="selectAll">Select all</button><button id="selectNone">Select none</button>
+<button class="primary" id="toBank">Selected ko Keyword Bank mein bhejo ↓</button></div>
+<ul id="results"></ul>
+</section>
+
+<section class="card">
+<h2>Step 2 — Keyword Bank</h2>
+<p class="hint">Har keyword ko Page/Cluster ka naam dein, Role choose karein. Intent auto aa jayega, galat ho to badal dein. SV / KD / CPC khud likhein (manual — Autocomplete ye nahi deta, is liye khali rakha hai, koi fake number nahi).</p>
+<div class="grid">
+<div><input class="field" id="manualKw" placeholder="Apna keyword khud add karein"></div>
+<div><button id="addManual" style="margin-top:7px">+ Add keyword</button></div>
+</div>
+<div class="tablewrap"><table id="bankTable">
+<thead><tr><th>#</th><th>Keyword</th><th>Page / Cluster</th><th>Role</th><th>Search Intent (auto)</th><th>SV (manual)</th><th>KD (manual)</th><th>CPC (manual)</th><th>Source</th><th></th></tr></thead>
+<tbody id="bankBody"></tbody></table></div>
+<datalist id="pageList"></datalist>
+<p class="empty" id="bankEmpty">Bank khali hai. Step 1 se keywords select kar ke bhejein, ya upar se khud add karein.</p>
+</section>
+
+<section class="card">
+<h2>Step 3 — Cluster summary + Audit</h2>
+<p class="hint">Page ke hisab se groups khud ban jayenge. Audit ghaltiyan batayega: page par primary na ho, do primary hon, ya keyword kisi page mein na ho.</p>
+<div id="clusters"><p class="empty">Abhi koi cluster nahi. Step 2 mein Page naam likhein.</p></div>
+<div id="audit" class="audit">Audit: bank khali hai.</div>
+</section>
+
+<section class="card">
+<h2>Step 4 — Export</h2>
+<p class="hint">Excel mein 3 sheets banein gi: Master Keyword Bank, Cluster Map, Pillar-Cluster — DigiSkills wali sheet jaisi.</p>
+<div class="actions">
+<button class="primary" id="excel">Download Excel (3 sheets)</button>
+<button id="csv">Download CSV (Keyword Bank)</button>
+<button id="copy">Copy keywords</button>
+</div>
+<p class="foot">SV, KD aur CPC Autocomplete se nahi miltay. Jo aap khud likhein ge wohi export hoga; khali khana khali rahega. Internet sirf Google suggestions aur Excel library ke liye chahiye.</p>
+</section>
+
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let keywords=[],selected=new Set(),bank=[],busy=false,jsonpNo=0;
+const questionStarts=['how','what','why','when','where','which','who','can','does','do','is','are','best','top'];
+const INTENTS=['Informational','Commercial','Transactional','Navigational'];
+const ROLES=['Primary','Secondary','Supporting'];
+
+function clean(s){return String(s||'').replace(/\s+/g,' ').trim()}
+
+/* ---- Intent guesser (pure logic, testable) ---- */
+function guessIntent(kw){
+  const k=' '+clean(kw).toLowerCase()+' ';
+  if(/\b(login|sign in|official website|official site|homepage|website)\b/.test(k))return 'Navigational';
+  if(/\b(buy|price|prices|cost|for sale|near me|order|discount|cheap|shop|calculator|estimate|quote|hire|book|delivery)\b/.test(k))return 'Transactional';
+  if(/\b(best|vs|versus|review|reviews|top|compare|comparison|alternative|alternatives)\b/.test(k))return 'Commercial';
+  if(/\b(how|what|why|when|where|which|who|guide|tips|care|tutorial|meaning|examples?|ideas?)\b/.test(k))return 'Informational';
+  return 'Informational';
+}
+
+/* ---- Cluster grouping + audit (pure logic, testable) ---- */
+function buildClusters(rows){
+  const map=new Map();
+  for(const r of rows){
+    const page=clean(r.page);
+    if(!page)continue;
+    if(!map.has(page))map.set(page,[]);
+    map.get(page).push(r);
+  }
+  return [...map.entries()].map(([page,items])=>{
+    const primaries=items.filter(x=>x.role==='Primary');
+    const intents=[...new Set(items.map(x=>x.intent))];
+    return {page,items,primaries,
+      primary:primaries.length?primaries[0].keyword:'',
+      supporting:items.filter(x=>x.role!=='Primary'),
+      intent:primaries.length?primaries[0].intent:(intents[0]||'Informational'),
+      count:items.length};
+  });
+}
+function auditBank(rows){
+  const errors=[],warnings=[];
+  const seen=new Map();
+  for(const r of rows){
+    const key=clean(r.keyword).toLowerCase();
+    if(!key){errors.push('Ek row mein keyword khali hai.');continue}
+    if(seen.has(key))errors.push('Duplicate keyword: "'+r.keyword+'" do dafa hai.');
+    seen.set(key,1);
+    if(!clean(r.page))warnings.push('Keyword kisi page mein nahi: "'+r.keyword+'"');
+  }
+  for(const c of buildClusters(rows)){
+    if(c.primaries.length===0)errors.push('Page "'+c.page+'" ka koi Primary keyword nahi hai.');
+    if(c.primaries.length>1)errors.push('Page "'+c.page+'" par '+c.primaries.length+' Primary keywords hain — sirf ek rakhein, baqi Secondary/Supporting karein.');
+    const intents=[...new Set(c.items.map(x=>x.intent))];
+    if(intents.length>1)warnings.push('Page "'+c.page+'" mein mixed intent hai ('+intents.join(', ')+') — check karein ke sab ek hi page ke hain.');
+  }
+  return {errors,warnings,clusters:buildClusters(rows).length,
+    unassigned:rows.filter(r=>!clean(r.page)).length};
+}
+
+/* ---- Step 1: Google Autocomplete (same working JSONP method) ---- */
+function status(text,kind=''){$('status').className='status '+kind;$('status').textContent=text}
+function jsonp(url,source,timeout=9000){return new Promise((resolve,reject)=>{const cb='__kwcb'+(++jsonpNo),script=document.createElement('script');let finished=false;const timer=setTimeout(()=>finish(new Error(source+' timed out')),timeout);function finish(err,data){if(finished)return;finished=true;clearTimeout(timer);delete window[cb];script.remove();err?reject(err):resolve(data)}window[cb]=data=>finish(null,data);script.onerror=()=>finish(new Error(source+' request blocked'));script.src=url(cb);script.async=true;script.charset='utf-8';document.head.appendChild(script)})}
+async function googleSuggest(q){const gl=$('country').value==='global'?'':$('country').value;
+  return jsonp(cb=>'https://suggestqueries.google.com/complete/search?client=youtube&ie=utf-8&oe=utf-8&hl='+encodeURIComponent($('language').value)+'&gl='+encodeURIComponent(gl)+'&q='+encodeURIComponent(q)+'&jsonp='+cb,'Google')
+  .then(d=>Array.isArray(d)&&Array.isArray(d[1])?d[1].map(x=>Array.isArray(x)?x[0]:x):[])}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function renderResults(){
+  $('count').textContent=keywords.length;$('selected').textContent=selected.size;
+  $('results').replaceChildren(...keywords.map(w=>{
+    const li=document.createElement('li'),label=document.createElement('label'),
+      cb=document.createElement('input'),span=document.createElement('span');
+    cb.type='checkbox';cb.checked=selected.has(w);
+    cb.addEventListener('change',()=>{cb.checked?selected.add(w):selected.delete(w);$('selected').textContent=selected.size});
+    span.textContent=w;label.append(cb,span);li.append(label);return li}));
+}
+async function run(mode){
+  const seed=clean($('seed').value);
+  if(!seed){status('Pehle seed keyword likhein.','warn');return}
+  if(busy)return;busy=true;
+  ['search','az','questions','clear'].forEach(id=>$(id).disabled=true);
+  keywords=[];selected.clear();renderResults();
+  let queries=[seed];
+  if(mode==='az')queries='abcdefghijklmnopqrstuvwxyz'.split('').map(ch=>seed+' '+ch);
+  if(mode==='questions')queries=questionStarts.map(q=>q+' '+seed).concat(questionStarts.map(q=>seed+' '+q));
+  let failed=0;
+  for(let i=0;i<queries.length;i++){
+    status('Searching '+(i+1)+' of '+queries.length+': '+queries[i]+' …');
+    try{
+      for(const raw of await googleSuggest(queries[i])){
+        const w=clean(raw);
+        if(w&&!keywords.some(x=>x.toLowerCase()===w.toLowerCase()))keywords.push(w);
+      }
+      renderResults();
+    }catch(e){failed++}
+    if(queries.length>1)await wait(220);
+  }
+  if(keywords.length)status(keywords.length+' unique keywords mile. '+failed+' of '+queries.length+' requests fail hue. Pasand walay select kar ke Bank mein bhejein.','good');
+  else status('Google se suggestions nahi aaye ya request block ho gayi. Chrome mein stable internet ke sath dobara try karein.','bad');
+  busy=false;['search','az','questions','clear'].forEach(id=>$(id).disabled=false);
+}
+
+/* ---- Step 2: Keyword Bank ---- */
+function addToBank(list,source){
+  let added=0,skipped=0;
+  for(const w of list){
+    const kw=clean(w);if(!kw)continue;
+    if(bank.some(r=>r.keyword.toLowerCase()===kw.toLowerCase())){skipped++;continue}
+    bank.push({keyword:kw,page:'',role:'Supporting',intent:guessIntent(kw),sv:'',kd:'',cpc:'',source});
+    added++;
+  }
+  renderBank();
+  return {added,skipped};
+}
+function selectEl(options,value,onchange){
+  const s=document.createElement('select');
+  for(const o of options){const op=document.createElement('option');op.value=o;op.textContent=o;if(o===value)op.selected=true;s.append(op)}
+  s.addEventListener('change',()=>onchange(s.value));return s;
+}
+function inputEl(value,cls,oninput,attrs={}){
+  const i=document.createElement('input');i.value=value;i.className=cls;
+  for(const[k,v]of Object.entries(attrs))i.setAttribute(k,v);
+  i.addEventListener('input',()=>oninput(i.value));return i;
+}
+function renderBank(){
+  const body=$('bankBody');body.replaceChildren();
+  $('bankEmpty').style.display=bank.length?'none':'block';
+  bank.forEach((r,idx)=>{
+    const tr=document.createElement('tr');
+    const td=t=>{const d=document.createElement('td');if(t)d.append(t);tr.append(d);return d};
+    td(document.createTextNode(String(idx+1)));
+    td(inputEl(r.keyword,'kw',v=>{r.keyword=v;renderClusters()}));
+    td(inputEl(r.page,'page',v=>{r.page=v;renderClusters();refreshPageList()},{list:'pageList',placeholder:'Page naam'}));
+    td(selectEl(ROLES,r.role,v=>{r.role=v;renderClusters()}));
+    td(selectEl(INTENTS,r.intent,v=>{r.intent=v;renderClusters()}));
+    td(inputEl(r.sv,'num',v=>r.sv=v,{placeholder:'manual',inputmode:'numeric'}));
+    td(inputEl(r.kd,'num',v=>r.kd=v,{placeholder:'manual',inputmode:'numeric'}));
+    td(inputEl(r.cpc,'num',v=>r.cpc=v,{placeholder:'manual',inputmode:'decimal'}));
+    td(document.createTextNode(r.source));
+    const del=document.createElement('button');del.className='del';del.textContent='✕';del.title='Row delete';
+    del.addEventListener('click',()=>{bank.splice(idx,1);renderBank()});
+    td(del);
+    body.append(tr);
+  });
+  refreshPageList();renderClusters();
+}
+function refreshPageList(){
+  const pages=[...new Set(bank.map(r=>clean(r.page)).filter(Boolean))];
+  $('pageList').replaceChildren(...pages.map(p=>{const o=document.createElement('option');o.value=p;return o}));
+}
+
+/* ---- Step 3: Clusters + Audit ---- */
+function renderClusters(){
+  const box=$('clusters'),clusters=buildClusters(bank);
+  if(!clusters.length)box.innerHTML='<p class="empty">Abhi koi cluster nahi. Step 2 mein Page naam likhein.</p>';
+  else box.replaceChildren(...clusters.map(c=>{
+    const d=document.createElement('div');d.className='cluster';
+    const title=document.createElement('b');title.textContent=c.page;d.append(title);
+    const pill=document.createElement('span');pill.className='pill';pill.textContent=c.intent;d.append(pill);
+    const lines=[
+      'Primary: '+(c.primary||'— nahi hai —'),
+      'Supporting/Secondary ('+c.supporting.length+'): '+(c.supporting.map(x=>x.keyword).join(', ')||'—'),
+      'Total keywords: '+c.count];
+    for(const t of lines){const p=document.createElement('div');p.textContent=t;d.append(p)}
+    return d;
+  }));
+  const a=auditBank(bank),el=$('audit');
+  if(!bank.length){el.className='audit';el.textContent='Audit: bank khali hai.';return}
+  el.className='audit '+(a.errors.length?'bad':a.warnings.length?'warn':'good');
+  const head=document.createElement('b');
+  head.textContent='Audit: '+bank.length+' keywords, '+a.clusters+' pages/clusters, '+a.unassigned+' unassigned — '+
+    a.errors.length+' errors, '+a.warnings.length+' warnings'+
+    (a.errors.length?'':' — export ke liye tayyar hai.');
+  el.replaceChildren(head);
+  const msgs=[...a.errors.map(m=>'❌ '+m),...a.warnings.map(m=>'⚠️ '+m)];
+  if(msgs.length){const ul=document.createElement('ul');
+    for(const m of msgs){const li=document.createElement('li');li.textContent=m;ul.append(li)}
+    el.append(ul)}
+}
+
+/* ---- Step 4: Export ---- */
+function bankRows(){
+  return [['#','Keyword','Volume','KD','CPC','Search Intent','Page/Cluster','Role','Source','Notes'],
+    ...bank.map((r,i)=>[i+1,r.keyword,r.sv,r.kd,r.cpc,r.intent,clean(r.page),r.role,r.source,
+      (r.sv||r.kd||r.cpc)?'SV/KD/CPC manually entered':'SV/KD/CPC not verified'])];
+}
+function clusterRows(){
+  return [['Page','Primary Keyword','Supporting Keywords','Intent','Keyword Count'],
+    ...buildClusters(bank).map(c=>[c.page,c.primary,c.supporting.map(x=>x.keyword).join(', '),c.intent,c.count])];
+}
+function pillarRows(){
+  return [['Page','Primary Keyword','Intent','Primary Count','Secondary Count','Supporting Count','Total Keywords'],
+    ...buildClusters(bank).map(c=>[c.page,c.primary,c.intent,
+      c.items.filter(x=>x.role==='Primary').length,
+      c.items.filter(x=>x.role==='Secondary').length,
+      c.items.filter(x=>x.role==='Supporting').length,c.count])];
+}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function needBank(){if(!bank.length){status('Pehle Step 2 Keyword Bank mein keywords bhejein.','warn');return false}return true}
+
+$('excel').onclick=()=>{
+  if(!needBank())return;
+  if(!window.XLSX){status('Excel library load nahi hui. Internet check kar ke page reload karein.','bad');return}
+  const wb=XLSX.utils.book_new();
+  const add=(rows,name,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=widths.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add(bankRows(),'Master Keyword Bank',[5,42,12,10,10,16,24,13,14,30]);
+  add(clusterRows(),'Cluster Map',[26,36,60,16,14]);
+  add(pillarRows(),'Pillar-Cluster',[26,36,16,14,16,16,15]);
+  XLSX.writeFile(wb,'keyword-clustering.xlsx');
+  status('Excel download ho gaya: Master Keyword Bank, Cluster Map, Pillar-Cluster.','good');
+};
+$('csv').onclick=()=>{
+  if(!needBank())return;
+  const csv='\ufeff'+bankRows().map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'master-keyword-bank.csv');
+  status('CSV download ho gaya.','good');
+};
+$('copy').onclick=async()=>{
+  if(!needBank())return;
+  try{await navigator.clipboard.writeText(bank.map(r=>r.keyword).join('\n'));
+    status(bank.length+' keywords copy ho gaye.','good')}
+  catch(e){status('Clipboard block hai, CSV export use karein.','warn')}
+};
+
+/* ---- Wiring ---- */
+$('search').onclick=()=>run('basic');
+$('az').onclick=()=>run('az');
+$('questions').onclick=()=>run('questions');
+$('seed').addEventListener('keydown',e=>{if(e.key==='Enter')run('basic')});
+$('clear').onclick=()=>{keywords=[];selected.clear();renderResults();status('Results clear ho gaye.')};
+$('selectAll').onclick=()=>{selected=new Set(keywords);renderResults()};
+$('selectNone').onclick=()=>{selected.clear();renderResults()};
+$('toBank').onclick=()=>{
+  const list=selected.size?[...selected]:keywords;
+  if(!list.length){status('Pehle Step 1 mein search karein.','warn');return}
+  const {added,skipped}=addToBank(list,'Autocomplete');
+  status(added+' keywords Bank mein gaye'+(skipped?', '+skipped+' duplicate skip hue':'')+'. Ab Step 2 mein Page naam aur Role dein.','good');
+  document.getElementById('bankTable').scrollIntoView({behavior:'smooth'});
+};
+function addManual(){
+  const v=clean($('manualKw').value);if(!v)return;
+  const {added}=addToBank([v],'Manual');
+  status(added?'Keyword Bank mein add ho gaya.':'Ye keyword pehle se Bank mein hai.',added?'good':'warn');
+  $('manualKw').value='';
+}
+$('addManual').onclick=addManual;
+$('manualKw').addEventListener('keydown',e=>{if(e.key==='Enter')addManual()});
+renderBank();
+</script>
+</body></html>
